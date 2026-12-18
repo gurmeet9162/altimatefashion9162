@@ -44,6 +44,9 @@ export default function CheckoutPage() {
     setError(null);
     setPlacing(true);
     try {
+      if (!supabase) {
+        throw new Error('UNCONFIGURED');
+      }
       const { data: order, error: orderError } = await supabase
         .from('orders')
         .insert({
@@ -77,7 +80,9 @@ export default function CheckoutPage() {
     } catch (err) {
       console.error(err);
       setError(
-        err instanceof Error && err.message.includes('row-level security')
+        err instanceof Error && err.message === 'UNCONFIGURED'
+          ? 'Online ordering is temporarily unavailable. Please call us to place your order.'
+          : err instanceof Error && err.message.includes('row-level security')
           ? 'Please sign in first so we can attach this order to your account.'
           : 'We could not place your order. Please check your details and try again.'
       );

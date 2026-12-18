@@ -6,6 +6,7 @@ interface AuthContextValue {
   session: Session | null;
   user: User | null;
   loading: boolean;
+  configured: boolean;
   signUp: (email: string, password: string) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
@@ -23,9 +24,11 @@ function friendlyError(message: string): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(supabase !== null);
 
   useEffect(() => {
+    if (!supabase) return;
+
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
@@ -39,23 +42,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   async function signUp(email: string, password: string): Promise<{ error: string | null }> {
+    if (!supabase) return { error: 'Sign-up is temporarily unavailable. Please try again later.' };
     const { error } = await supabase.auth.signUp({ email, password });
     if (error) return { error: friendlyError(error.message) };
     return { error: null };
   }
 
   async function signIn(email: string, password: string): Promise<{ error: string | null }> {
+    if (!supabase) return { error: 'Sign-in is temporarily unavailable. Please try again later.' };
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: friendlyError(error.message) };
     return { error: null };
   }
 
   async function signOut(): Promise<void> {
+    if (!supabase) return;
     await supabase.auth.signOut();
   }
 
   return (
-    <AuthContext.Provider value={{ session, user: session?.user ?? null, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider
+      value={{ session, user: session?.user ?? null, loading, configured: supabase !== null, signUp, signIn, signOut }}
+    >
       {children}
     </AuthContext.Provider>
   );

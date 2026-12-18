@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function SignInPage({ onSuccess, onBack }: Props) {
-  const { user, signUp, signIn } = useAuth();
+  const { user, signUp, signIn, configured } = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -67,6 +67,11 @@ export default function SignInPage({ onSuccess, onBack }: Props) {
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 space-y-4">
+          {!configured && (
+            <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
+              Accounts are temporarily unavailable. You can still browse the store, or place an order by calling {CONTACT.phoneDisplay}.
+            </p>
+          )}
           <label className="block">
             <span className="text-xs font-medium text-stone-600 flex items-center gap-1.5 mb-1.5">
               <Mail size={13} /> Email

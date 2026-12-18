@@ -29,20 +29,30 @@ export default function StorePage({ view, onNavigate, onCheckout }: Props) {
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sizePicker, setSizePicker] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function load() {
+    const client = supabase;
+    if (!client) {
+      setLoadError('The store catalog is temporarily unavailable. Please check back shortly.');
+      setLoading(false);
+      return;
+    }
+    async function load(client: typeof supabase) {
+      if (!client) return;
       const [productsRes, brandsRes] = await Promise.all([
-        supabase.from('products').select('*').order('created_at'),
-        supabase.from('brands').select('*').order('sort_order'),
+        client.from('products').select('*').order('created_at'),
+        client.from('brands').select('*').order('sort_order'),
       ]);
-      if (productsRes.error) console.error(productsRes.error);
-      if (brandsRes.error) console.error(brandsRes.error);
+      if (productsRes.error || brandsRes.error) {
+        console.error(productsRes.error ?? brandsRes.error);
+        setLoadError('We could not load the catalog. Please refresh the page to try again.');
+      }
       setProducts(productsRes.data ?? []);
       setBrands(brandsRes.data ?? []);
       setLoading(false);
     }
-    load();
+    load(client);
   }, []);
 
   const filtered = category === 'All' ? products : products.filter(p => p.category === category);
@@ -206,7 +216,14 @@ export default function StorePage({ view, onNavigate, onCheckout }: Props) {
               </div>
             </div>
 
-            {loading ? (
+            {loadError ? (
+              <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center max-w-md mx-auto">
+                <p className="text-stone-700">{loadError}</p>
+                <p className="text-sm text-stone-500 mt-2">
+                  Need help now? Call {CONTACT.phoneDisplay} or email {CONTACT.email}.
+                </p>
+              </div>
+            ) : loading ? (
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="bg-white rounded-2xl overflow-hidden border border-stone-200 animate-pulse">
@@ -389,6 +406,11 @@ function OrdersSection({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     async function load() {
       if (!user) return;
+      if (!supabase) {
+        setError('Orders are temporarily unavailable. Please try again later.');
+        setLoading(false);
+        return;
+      }
       setLoading(true);
       const { data, error: err } = await supabase
         .from('orders')
